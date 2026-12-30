@@ -1,5 +1,7 @@
 # Node Graph Jumper
 
+### Designed by Harry Chrisp, coded with Claude
+
 A Nuke panel of buttons that jump to places in the node graph. Tested in Nuke 15 and 17. Other versions print a warning at launch, but still load it.
 
 ## Install
