@@ -91,3 +91,8 @@ LOG_TAG = "jumper"
 # # "full"  -> [jumper.module.function:line] INFO: message   (development)
 # # "short" -> [jumper] INFO: message                         (release)
 LOG_PREFIX_STYLE = "full" if _VERBOSITY >= 2 else "short"
+
+# # How much of a coloured line gets the colour (terminal only):
+# # "label" -> just the start, [jumper] ERROR:
+# # "line"  -> the whole line
+LOG_COLOR_STYLE = "label"

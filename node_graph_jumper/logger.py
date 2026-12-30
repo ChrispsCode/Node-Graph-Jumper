@@ -89,12 +89,15 @@ class _Formatter(logging.Formatter):
         else:
             prefix = config.LOG_TAG
 
-        text = f"[{prefix}] {record.levelname}: {record.getMessage()}"
+        label = f"[{prefix}] {record.levelname}:"
+        message = record.getMessage()
 
         color = getattr(record, "ansi_color", None)
-        if self.colorize and color:
-            return f"{color}{text}{_RESET}"
-        return text
+        if not self.colorize or not color:
+            return f"{label} {message}"
+        if config.LOG_COLOR_STYLE == "label":
+            return f"{color}{label}{_RESET} {message}"
+        return f"{color}{label} {message}{_RESET}"
 
 
 class _TerminalHandler(logging.Handler):
