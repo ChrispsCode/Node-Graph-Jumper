@@ -7,6 +7,8 @@ from it, so several open panels always match, and match the script.
 
 from __future__ import annotations
 
+import json
+import os
 import weakref
 from collections.abc import Callable
 
@@ -98,6 +100,41 @@ class _JumpButton(_Button):
 # #----------------------------------------------------------------------------
 # # The panel
 
+def _set_border(widget: QtWidgets.QWidget, name: str) -> None:
+    """Change the border Nuke puts around every registered panel. Call it from showEvent.
+
+    The size comes from CUSTOM_PANEL_BORDER_SIZE, a JSON dictionary of pixels per tool that other
+    tools read too: {"Node Graph Jumper": 0, "default": 5}. Nuke's border is left alone if
+    neither is there.
+
+    Nuke wraps the widget in several of its own, and two of their layouts have a 9 px margin.
+    The outer ones aren't there yet when the widget is made, only by the time it's shown.
+    """
+    try:
+        borders = json.loads(os.environ.get('CUSTOM_PANEL_BORDER_SIZE') or '{}')
+        border = borders.get(name, borders.get('default'))
+        if border is None:
+            return
+        border = int(border)
+    except (ValueError, TypeError, AttributeError) as error:
+        logger.warning(f"Ignoring CUSTOM_PANEL_BORDER_SIZE, it isn't a JSON dictionary of numbers: {error}")
+        return
+
+    wrappers = []
+    parent = widget.parentWidget()
+    while parent is not None and parent.metaObject().className() != 'PyDialog':  # the outermost one
+        wrappers.append(parent)
+        parent = parent.parentWidget()
+    if parent is None:  # not in a registered panel, so these aren't Nuke's
+        return
+    for wrapper in reversed(wrappers):
+        # # Not collected above, because PySide6 loses a layout once its widget is out of scope.
+        layout = wrapper.layout()
+        if layout is not None:
+            layout.setContentsMargins(border, border, border, border)
+            border = 0  # the outermost layout has all of it
+
+
 class JumperPanel(QtWidgets.QWidget):
 
     def __init__(self) -> None:
@@ -136,6 +173,7 @@ class JumperPanel(QtWidgets.QWidget):
         self.refresh()
 
     def showEvent(self, event: QtGui.QShowEvent) -> None:
+        _set_border(self, config.TOOL_NAME)
         self.refresh()
         super().showEvent(event)
 

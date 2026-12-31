@@ -7,6 +7,10 @@ from __future__ import annotations
 import logging
 import nuke
 
+# # The tool's name, for anything that needs one, like CUSTOM_PANEL_BORDER_SIZE or QSettings.
+# # It ends up in people's own settings, so it can't change once the tool ships.
+TOOL_NAME = "Node Graph Jumper"
+
 # #----------------------------------------------------------------------------
 # # Jumping
 

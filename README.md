@@ -30,6 +30,13 @@ Open it from *Windows > Custom > Node Graph Jumper*, and save it in your workspa
 
 The limits, colors and extra icon folders are in `node_graph_jumper/config.py`.
 
+Nuke puts a border of about 20 pixels around every custom panel. To change it for this one, set an environment variable in your `menu.py`:
+
+```python
+import json, os
+os.environ['CUSTOM_PANEL_BORDER_SIZE'] = json.dumps({'Node Graph Jumper': 0})
+```
+
 ## License
 
 [MIT with the Commons Clause](LICENSE). Free to use, including on paid work, and to change and share, as long as you keep the license and copyright notice. You can't sell it, or a product that's mostly this tool.
