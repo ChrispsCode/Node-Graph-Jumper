@@ -29,3 +29,7 @@ Open it from *Windows > Custom > Node Graph Jumper*, and save it in your workspa
 - Buttons only work in the main node graph. In a Group's own tab they do nothing but log a line.
 
 The limits, colors and extra icon folders are in `node_graph_jumper/config.py`.
+
+## License
+
+[MIT with the Commons Clause](LICENSE). Free to use, including on paid work, and to change and share, as long as you keep the license and copyright notice. You can't sell it, or a product that's mostly this tool.
