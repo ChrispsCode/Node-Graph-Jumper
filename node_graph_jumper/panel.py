@@ -11,6 +11,7 @@ import json
 import os
 import weakref
 from collections.abc import Callable
+from functools import partial
 
 import nuke
 
@@ -141,6 +142,7 @@ class JumperPanel(QtWidgets.QWidget):
         super().__init__()
         self._points: dict[str, JumpPoint] = {}
         self._icon_browser: IconBrowser | None = None
+        self._icon_point_id = ""  # the button that the icon browser is open for
 
         self._add_button = _Button()
         self._add_button.setText("+")
@@ -191,9 +193,11 @@ class JumperPanel(QtWidgets.QWidget):
                 button.deleteLater()  # not right away, this may be running from its own click
         for point_id, point in points.items():
             button = _JumpButton(point_id, point)
-            button.clicked.connect(lambda _=False, point_id=point_id: self._clicked(point_id))
+            # # Not lambdas: PySide6 never frees those, and they'd keep the panel after it's closed.
+            button.clicked.connect(self._clicked)
             button.setContextMenuPolicy(Qt.CustomContextMenu)
-            button.customContextMenuRequested.connect(lambda _, point_id=point_id: self._show_menu(point_id))
+            # # Queued, because the button may get remade while its menu is still running.
+            button.customContextMenuRequested.connect(self._show_menu, Qt.QueuedConnection)
             self._layout.addWidget(button)
         self._layout.addWidget(self._add_button)
 
@@ -206,7 +210,8 @@ class JumperPanel(QtWidgets.QWidget):
     # #------------------------------------------------------------------------
     # # Jumping and setting
 
-    def _clicked(self, point_id: str) -> None:
+    def _clicked(self) -> None:
+        point_id = self.sender().point_id
         if QtWidgets.QApplication.keyboardModifiers() & Qt.ControlModifier:
             self._set_point(point_id, node_graph.selected_names())
         elif self._can_run():
@@ -249,8 +254,10 @@ class JumperPanel(QtWidgets.QWidget):
     # #------------------------------------------------------------------------
     # # Right-click menu
 
-    def _show_menu(self, point_id: str) -> None:
-        self._make_menu(point_id).exec_(QtGui.QCursor.pos())
+    def _show_menu(self) -> None:
+        action = self._make_menu(self.sender().point_id).exec_(QtGui.QCursor.pos())
+        if action is not None:
+            action.data()()
 
     def _make_menu(self, point_id: str) -> QtWidgets.QMenu:
         point = self._points[point_id]
@@ -286,8 +293,8 @@ class JumperPanel(QtWidgets.QWidget):
     @staticmethod
     def _add_action(menu: QtWidgets.QMenu, label: str, function: Callable, *args):
         action = menu.addAction(label)
-        # # Run once the menu has closed, because the button it belongs to may get remade.
-        action.triggered.connect(lambda *_: QtCore.QTimer.singleShot(0, lambda: function(*args)))
+        # # For _show_menu to run. Connecting to action.triggered leaks the action, in PySide2 too.
+        action.setData(partial(function, *args))
         return action
 
     def _ask_text(self, point_id: str) -> None:
@@ -304,9 +311,13 @@ class JumperPanel(QtWidgets.QWidget):
     def _ask_icon(self, point_id: str) -> None:
         if is_valid(self._icon_browser):
             self._icon_browser.close()
+        self._icon_point_id = point_id
         self._icon_browser = IconBrowser(self)
-        self._icon_browser.icon_selected.connect(lambda icon: self._edit(point_id, 'icon', icon))
+        self._icon_browser.icon_selected.connect(self._set_icon)
         self._icon_browser.show()
+
+    def _set_icon(self, icon: str) -> None:
+        self._edit(self._icon_point_id, 'icon', icon)
 
     # #------------------------------------------------------------------------
     # # Changes. They start from what's in the script, in case another panel changed it.
